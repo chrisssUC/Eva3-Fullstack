@@ -1,8 +1,10 @@
 package com.saborcasero.backend.service;
+
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.TreeMap;
 
 import org.springframework.http.HttpStatus;
@@ -53,19 +55,81 @@ public class PedidoService {
                         "Pedido no encontrado"));
     }
 
-    // Buscar pedidos de un cliente
+    // Buscar pedidos por cliente
     public List<Pedido> buscarPorCliente(Long clienteId) {
         return pedidoRepository.findByClienteId(clienteId);
     }
 
-    // Buscar pedidos según estado
+    // Buscar pedidos por estado
     public List<Pedido> buscarPorEstado(EstadoPedido estado) {
         return pedidoRepository.findByEstado(estado);
     }
 
+    // Buscar pedidos por repartidor
+    public List<Pedido> buscarPorRepartidor(Long repartidorId) {
+        return pedidoRepository.findByRepartidorId(repartidorId);
+    }
+
+    // Obtener usuario autenticado
+    private Usuario usuarioAutenticado(Long usuarioId) {
+
+        Usuario usuario = usuarioRepository.findById(usuarioId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "Usuario no encontrado"));
+
+        if (!usuario.isActivo()) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Usuario desactivado");
+        }
+
+        return usuario;
+    }
+
+    // Error de permisos
+    private ResponseStatusException accesoDenegado() {
+        return new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "No tienes permisos para esta operacion");
+    }
+
+    // Comprobar repartidor asignado
+    private boolean repartidorAsignado(
+            Usuario usuario, Pedido pedido) {
+
+        return pedido.getRepartidor() != null
+                && Objects.equals(
+                        pedido.getRepartidor().getId(),
+                        usuario.getId());
+    }
+
+    // Comprobar permisos de consulta
+    private boolean puedeConsultar(
+            Usuario usuario, Pedido pedido) {
+
+        return switch (usuario.getRol()) {
+
+            case CLIENTE ->
+                    Objects.equals(
+                            pedido.getCliente().getId(),
+                            usuario.getId());
+
+            case MESERO ->
+                    pedido.getTipo() == TipoPedido.SALA;
+
+            case REPARTIDOR ->
+                    repartidorAsignado(usuario, pedido);
+
+            case COCINERO, JEFE_COCINA, ADMINISTRADOR ->
+                    true;
+        };
+    }
+
     // Crear un nuevo pedido
     @Transactional
-    public Pedido crear(@NotNull @Valid CrearPedidoRequest solicitud) {
+    public Pedido crear(
+            @NotNull @Valid CrearPedidoRequest solicitud) {
 
         Usuario cliente = usuarioRepository
                 .findById(solicitud.clienteId())
@@ -73,10 +137,12 @@ public class PedidoService {
                         HttpStatus.NOT_FOUND,
                         "Cliente no encontrado"));
 
-        if (cliente.getRol() != Rol.CLIENTE || !cliente.isActivo()) {
+        if (cliente.getRol() != Rol.CLIENTE
+                || !cliente.isActivo()) {
+
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "El cliente no es válido");
+                    "El cliente no es valido");
         }
 
         if (solicitud.tipo() == TipoPedido.DELIVERY
@@ -85,10 +151,11 @@ public class PedidoService {
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "El delivery requiere una dirección");
+                    "El delivery requiere una direccion");
         }
 
         Pedido pedido = new Pedido();
+
         pedido.setCliente(cliente);
         pedido.setTipo(solicitud.tipo());
         pedido.setEstado(EstadoPedido.RECIBIDO);
@@ -100,10 +167,13 @@ public class PedidoService {
         List<DetallePedido> detalles = new ArrayList<>();
         Map<Long, Integer> cantidades = new TreeMap<>();
 
-        for (CrearPedidoRequest.Item item : solicitud.productos()) {
+        // Validar productos repetidos
+        for (CrearPedidoRequest.Item item
+                : solicitud.productos()) {
 
             if (cantidades.putIfAbsent(
-                    item.productoId(), item.cantidad()) != null) {
+                    item.productoId(),
+                    item.cantidad()) != null) {
 
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
@@ -111,20 +181,23 @@ public class PedidoService {
             }
         }
 
+        // Procesar productos y descontar stock
         for (var item : cantidades.entrySet()) {
 
             Producto producto = productoRepository
                     .buscarParaActualizar(item.getKey())
-                    .orElseThrow(() -> new ResponseStatusException(
-                            HttpStatus.NOT_FOUND,
-                            "Producto no encontrado"));
+                    .orElseThrow(() ->
+                            new ResponseStatusException(
+                                    HttpStatus.NOT_FOUND,
+                                    "Producto no encontrado"));
 
             int cantidad = item.getValue();
 
             if (producto.getStock() < cantidad) {
                 throw new ResponseStatusException(
                         HttpStatus.CONFLICT,
-                        "Stock insuficiente: " + producto.getNombre());
+                        "Stock insuficiente: "
+                                + producto.getNombre());
             }
 
             BigDecimal subtotal = producto.getPrecio()
@@ -132,10 +205,13 @@ public class PedidoService {
 
             total = total.add(subtotal);
 
-            producto.setStock(producto.getStock() - cantidad);
+            producto.setStock(
+                    producto.getStock() - cantidad);
+
             productoRepository.save(producto);
 
             DetallePedido detalle = new DetallePedido();
+
             detalle.setPedido(pedido);
             detalle.setProducto(producto);
             detalle.setCantidad(cantidad);
@@ -151,13 +227,26 @@ public class PedidoService {
 
         return pedido;
     }
-        @Transactional
-    public Pedido cambiarEstado(Long id, @NotNull EstadoPedido nuevoEstado) {
 
-        Pedido pedido = pedidoRepository.buscarParaActualizar(id)
+    // Cambiar estado del pedido
+    @Transactional
+    public Pedido cambiarEstado(
+            Long id,
+            @NotNull EstadoPedido nuevoEstado) {
+
+        Pedido pedido = pedidoRepository
+                .buscarParaActualizar(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND,
                         "Pedido no encontrado"));
+
+        return aplicarCambioEstado(pedido, nuevoEstado);
+    }
+
+    // Validar transiciones de estado
+    private Pedido aplicarCambioEstado(
+            Pedido pedido,
+            EstadoPedido nuevoEstado) {
 
         boolean cambioValido = switch (pedido.getEstado()) {
 
@@ -189,8 +278,12 @@ public class PedidoService {
 
         return pedidoRepository.save(pedido);
     }
-        @Transactional
-    public Pedido asignarRepartidor(Long pedidoId, Long repartidorId) {
+
+    // Asignar repartidor
+    @Transactional
+    public Pedido asignarRepartidor(
+            Long pedidoId,
+            Long repartidorId) {
 
         Pedido pedido = pedidoRepository
                 .buscarParaActualizar(pedidoId)
@@ -204,10 +297,12 @@ public class PedidoService {
                     "El pedido no es delivery");
         }
 
-        if (pedido.getEstado() != EstadoPedido.LISTO_PARA_ENTREGAR) {
+        if (pedido.getEstado()
+                != EstadoPedido.LISTO_PARA_ENTREGAR) {
+
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
-                    "El pedido todavía no está listo o ya fue despachado");
+                    "El pedido no esta listo o ya fue despachado");
         }
 
         Usuario repartidor = usuarioRepository
@@ -228,37 +323,133 @@ public class PedidoService {
 
         return pedidoRepository.save(pedido);
     }
-        public List<Pedido> buscarPorRepartidor(Long repartidorId) {
-        return pedidoRepository.findByRepartidorId(repartidorId);
-    }
-        public List<PedidoResponse> listarRespuesta() {
-        return listar().stream()
+
+    // Listar pedidos segun el rol del usuario
+    public List<PedidoResponse> listarRespuesta(Long usuarioId) {
+
+        Usuario usuario = usuarioAutenticado(usuarioId);
+
+        List<Pedido> pedidos = switch (usuario.getRol()) {
+
+            case CLIENTE ->
+                    buscarPorCliente(usuario.getId());
+
+            case REPARTIDOR ->
+                    buscarPorRepartidor(usuario.getId());
+
+            default -> listar();
+        };
+
+        return pedidos.stream()
+                .filter(pedido ->
+                        puedeConsultar(usuario, pedido))
                 .map(PedidoResponse::desde)
                 .toList();
     }
 
-    public PedidoResponse buscarRespuesta(Long id) {
-        return PedidoResponse.desde(buscarPorId(id));
+    // Buscar pedido con validacion de permisos
+    public PedidoResponse buscarRespuesta(
+            Long id,
+            Long usuarioId) {
+
+        Usuario usuario = usuarioAutenticado(usuarioId);
+        Pedido pedido = buscarPorId(id);
+
+        if (!puedeConsultar(usuario, pedido)) {
+            throw accesoDenegado();
+        }
+
+        return PedidoResponse.desde(pedido);
     }
 
+    // Crear pedido con validacion de permisos
     @Transactional
     public PedidoResponse crearRespuesta(
-            @NotNull @Valid CrearPedidoRequest solicitud) {
+            @NotNull @Valid CrearPedidoRequest solicitud,
+            Long usuarioId) {
+
+        Usuario usuario = usuarioAutenticado(usuarioId);
+
+        boolean permitido = switch (usuario.getRol()) {
+
+            case CLIENTE ->
+                    Objects.equals(
+                            solicitud.clienteId(),
+                            usuario.getId());
+
+            case MESERO ->
+                    solicitud.tipo() == TipoPedido.SALA;
+
+            case ADMINISTRADOR -> true;
+
+            default -> false;
+        };
+
+        if (!permitido) {
+            throw accesoDenegado();
+        }
 
         return PedidoResponse.desde(crear(solicitud));
     }
 
+    // Cambiar estado segun los permisos del usuario
     @Transactional
     public PedidoResponse cambiarEstadoRespuesta(
-            Long id, @NotNull EstadoPedido estado) {
+            Long id,
+            @NotNull EstadoPedido estado,
+            Long usuarioId) {
+
+        Usuario usuario = usuarioAutenticado(usuarioId);
+
+        Pedido pedido = pedidoRepository
+                .buscarParaActualizar(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Pedido no encontrado"));
+
+        boolean permitido = switch (usuario.getRol()) {
+
+            case ADMINISTRADOR -> true;
+
+            case COCINERO, JEFE_COCINA ->
+                    estado == EstadoPedido.EN_PREPARACION
+                    || estado == EstadoPedido.LISTO_PARA_ENTREGAR;
+
+            case MESERO ->
+                    pedido.getTipo() == TipoPedido.SALA
+                    && estado == EstadoPedido.ENTREGADO;
+
+            case REPARTIDOR ->
+                    pedido.getTipo() == TipoPedido.DELIVERY
+                    && repartidorAsignado(usuario, pedido)
+                    && (estado == EstadoPedido.EN_CAMINO
+                    || estado == EstadoPedido.ENTREGADO);
+
+            default -> false;
+        };
+
+        if (!permitido) {
+            throw accesoDenegado();
+        }
 
         return PedidoResponse.desde(
-                cambiarEstado(id, estado));
+                aplicarCambioEstado(pedido, estado));
     }
 
+    // Asignar repartidor con validacion de permisos
     @Transactional
     public PedidoResponse asignarRepartidorRespuesta(
-            Long id, Long repartidorId) {
+            Long id,
+            Long repartidorId,
+            Long usuarioId) {
+
+        Usuario usuario = usuarioAutenticado(usuarioId);
+
+        if (usuario.getRol() != Rol.JEFE_COCINA
+                && usuario.getRol() != Rol.ADMINISTRADOR) {
+
+            throw accesoDenegado();
+        }
 
         return PedidoResponse.desde(
                 asignarRepartidor(id, repartidorId));
