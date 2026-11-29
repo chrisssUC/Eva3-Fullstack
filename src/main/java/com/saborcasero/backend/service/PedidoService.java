@@ -121,7 +121,7 @@ public class PedidoService {
             case REPARTIDOR ->
                     repartidorAsignado(usuario, pedido);
 
-            case COCINERO, JEFE_COCINA, ADMINISTRADOR ->
+            case COCINERO, JEFE_COCINA, ADMINISTRADOR, VENDEDOR ->
                     true;
         };
     }

@@ -6,5 +6,6 @@ public enum Rol {
     COCINERO,
     JEFE_COCINA,
     REPARTIDOR,
-    ADMINISTRADOR
+    ADMINISTRADOR,
+    VENDEDOR
 }
