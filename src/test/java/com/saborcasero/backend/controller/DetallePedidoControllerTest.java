@@ -46,7 +46,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({SecurityConfig.class, JwtRoleConverter.class, DetallePedidoService.class, PedidoService.class, ProductoService.class})
 class DetallePedidoControllerTest {
 
-    private static final String RUTA = "/api/pedidos/42/detalles";
+    private static final String RUTA = "/api/v1/pedidos/42/detalles";
     private static final String AUTORIZACION = "Bearer prueba";
 
     @Autowired
@@ -153,7 +153,7 @@ class DetallePedidoControllerTest {
         when(productos.findById(3L)).thenReturn(Optional.of(producto));
         when(detalles.findByPedidoId(42L)).thenReturn(List.of());
 
-        for (String ruta : List.of("/api/productos", "/api/productos/3", "/api/pedidos", "/api/pedidos/42", RUTA)) {
+        for (String ruta : List.of("/api/v1/productos", "/api/v1/productos/3", "/api/v1/pedidos", "/api/v1/pedidos/42", RUTA)) {
             mvc.perform(get(ruta).header(HttpHeaders.AUTHORIZATION, AUTORIZACION))
                     .andExpect(status().isOk());
         }
@@ -161,12 +161,12 @@ class DetallePedidoControllerTest {
 
     @ParameterizedTest
     @CsvSource({
-            "POST, /api/productos",
-            "PUT, /api/productos/3",
-            "DELETE, /api/productos/3",
-            "POST, /api/pedidos",
-            "PATCH, /api/pedidos/42/estado",
-            "PATCH, /api/pedidos/42/repartidor"
+            "POST, /api/v1/productos",
+            "PUT, /api/v1/productos/3",
+            "DELETE, /api/v1/productos/3",
+            "POST, /api/v1/pedidos",
+            "PATCH, /api/v1/pedidos/42/estado",
+            "PATCH, /api/v1/pedidos/42/repartidor"
     })
     void rechazaLasEscriturasDelVendedor(String metodo, String ruta) throws Exception {
         autenticar(Rol.VENDEDOR);

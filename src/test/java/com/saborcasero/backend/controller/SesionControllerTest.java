@@ -26,8 +26,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Transactional
 class SesionControllerTest {
 
-    private static final String RENOVAR = "/api/auth/renovar";
-    private static final String LOGOUT = "/api/auth/logout";
+    private static final String RENOVAR = "/api/v1/auth/renovar";
+    private static final String LOGOUT = "/api/v1/auth/logout";
     private static final String CABECERA = "X-Sabor-Sesion";
     private static final String COOKIE = "sc_refresh";
 
@@ -58,9 +58,9 @@ class SesionControllerTest {
         Sesion nueva = sesion(resultado, original.email());
         assertNotEquals(original.cookie().getValue(), nueva.cookie().getValue());
         assertNotEquals(original.jwt(), nueva.jwt());
-        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + nueva.jwt()))
+        mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + nueva.jwt()))
                 .andExpect(status().isOk());
-        mvc.perform(post("/api/productos").header("Authorization", "Bearer " + nueva.jwt()))
+        mvc.perform(post("/api/v1/productos").header("Authorization", "Bearer " + nueva.jwt()))
                 .andExpect(status().isForbidden());
     }
 
@@ -75,7 +75,7 @@ class SesionControllerTest {
                 .andExpect(status().isUnauthorized());
         mvc.perform(post(RENOVAR).header(CABECERA, "1").cookie(nueva.cookie()))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + nueva.jwt()))
+        mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + nueva.jwt()))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -88,7 +88,7 @@ class SesionControllerTest {
                 .andExpect(cookie().maxAge(COOKIE, 0));
         mvc.perform(post(RENOVAR).header(CABECERA, "1").cookie(original.cookie()))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + original.jwt()))
+        mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + original.jwt()))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -112,7 +112,7 @@ class SesionControllerTest {
 
         mvc.perform(post(RENOVAR).header(CABECERA, "1").cookie(original.cookie()))
                 .andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + original.jwt()))
+        mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + original.jwt()))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -129,11 +129,11 @@ class SesionControllerTest {
     private Sesion iniciar() throws Exception {
         String email = UUID.randomUUID() + "@example.test";
         String password = UUID.randomUUID().toString();
-        mvc.perform(post("/api/auth/registro").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/v1/auth/registro").contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(java.util.Map.of("nombre", "Cliente de prueba", "email", email, "password", password))))
                 .andExpect(status().isCreated());
 
-        var resultado = mvc.perform(post("/api/auth/login").secure(true).contentType(MediaType.APPLICATION_JSON)
+        var resultado = mvc.perform(post("/api/v1/auth/login").secure(true).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(java.util.Map.of("email", email, "password", password))))
                 .andExpect(status().isOk())
                 .andExpect(cookie().httpOnly(COOKIE, true))
