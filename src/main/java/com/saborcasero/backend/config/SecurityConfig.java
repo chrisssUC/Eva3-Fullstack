@@ -29,23 +29,23 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/auth/registro", "/api/auth/login", "/api/auth/renovar", "/api/auth/logout").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/v1/auth/registro", "/api/v1/auth/login", "/api/v1/auth/renovar", "/api/v1/auth/logout").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/auth/me").authenticated()
 
                 // Productos
-                .requestMatchers(HttpMethod.GET, "/api/productos", "/api/productos/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/productos").hasRole("ADMINISTRADOR")
-                .requestMatchers(HttpMethod.PUT, "/api/productos/**").hasRole("ADMINISTRADOR")
-                .requestMatchers(HttpMethod.DELETE, "/api/productos/**").hasRole("ADMINISTRADOR")
+                .requestMatchers(HttpMethod.GET, "/api/v1/productos", "/api/v1/productos/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/productos").hasRole("ADMINISTRADOR")
+                .requestMatchers(HttpMethod.PUT, "/api/v1/productos/**").hasRole("ADMINISTRADOR")
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/productos/**").hasRole("ADMINISTRADOR")
 
                 // Pedidos: la capa Service verifica propiedad y estado.
-                .requestMatchers(HttpMethod.GET, "/api/pedidos", "/api/pedidos/*", "/api/pedidos/*/detalles")
+                .requestMatchers(HttpMethod.GET, "/api/v1/pedidos", "/api/v1/pedidos/*", "/api/v1/pedidos/*/detalles")
                     .hasAnyRole("CLIENTE", "MESERO", "COCINERO", "JEFE_COCINA", "REPARTIDOR", "ADMINISTRADOR", "VENDEDOR")
-                .requestMatchers(HttpMethod.POST, "/api/pedidos")
+                .requestMatchers(HttpMethod.POST, "/api/v1/pedidos")
                     .hasAnyRole("CLIENTE", "MESERO", "ADMINISTRADOR")
-                .requestMatchers(HttpMethod.PATCH, "/api/pedidos/*/estado")
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/pedidos/*/estado")
                     .hasAnyRole("MESERO", "COCINERO", "JEFE_COCINA", "REPARTIDOR", "ADMINISTRADOR")
-                .requestMatchers(HttpMethod.PATCH, "/api/pedidos/*/repartidor")
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/pedidos/*/repartidor")
                     .hasAnyRole("JEFE_COCINA", "ADMINISTRADOR")
 
                 .anyRequest().denyAll()

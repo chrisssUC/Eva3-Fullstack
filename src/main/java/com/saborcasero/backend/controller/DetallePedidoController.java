@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/pedidos/{pedidoId}/detalles")
+@RequestMapping("/api/v1/pedidos/{pedidoId}/detalles")
 @RequiredArgsConstructor
 public class DetallePedidoController {
 

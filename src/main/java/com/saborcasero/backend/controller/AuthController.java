@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
 public class AuthController {
 
@@ -95,7 +95,7 @@ public class AuthController {
         boolean local = loopback(peticion.getServerName()) && loopback(peticion.getRemoteAddr());
         return ResponseCookie.from(COOKIE, valor)
                 .httpOnly(true).secure(peticion.isSecure() || !local).sameSite("Strict")
-                .path("/api/auth").maxAge(duracion).build().toString();
+                .path("/api/v1/auth").maxAge(duracion).build().toString();
     }
 
     private boolean loopback(String host) {
