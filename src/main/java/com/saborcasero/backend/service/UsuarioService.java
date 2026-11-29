@@ -13,11 +13,9 @@ import org.springframework.web.server.ResponseStatusException;
 import com.saborcasero.backend.dto.RegistroRequest;
 import com.saborcasero.backend.dto.UsuarioResponse;
 import com.saborcasero.backend.dto.LoginRequest;
-import com.saborcasero.backend.dto.LoginResponse;
 import com.saborcasero.backend.model.Rol;
 import com.saborcasero.backend.model.Usuario;
 import com.saborcasero.backend.repository.UsuarioRepository;
-import com.saborcasero.backend.security.JwtService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -28,7 +26,6 @@ public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
-    private final JwtService jwtService;
 
     // Listar usuarios
     public List<Usuario> listar() {
@@ -103,7 +100,7 @@ public class UsuarioService {
     }
 
     // Iniciar sesión y generar token JWT
-    public LoginResponse iniciarSesion(LoginRequest solicitud) {
+    public Usuario iniciarSesion(LoginRequest solicitud) {
 
         String email = solicitud.email()
                 .trim()
@@ -126,13 +123,6 @@ public class UsuarioService {
                     "Credenciales incorrectas");
         }
 
-        String token = jwtService.generarToken(usuario);
-
-        return new LoginResponse(
-                token,
-                "Bearer",
-                jwtService.getExpiracion(),
-                UsuarioResponse.desde(usuario)
-        );
+        return usuario;
     }
 }
