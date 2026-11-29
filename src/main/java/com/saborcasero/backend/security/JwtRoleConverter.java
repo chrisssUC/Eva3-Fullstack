@@ -21,6 +21,7 @@ public class JwtRoleConverter
         implements Converter<Jwt, AbstractAuthenticationToken> {
 
     private final UsuarioRepository usuarioRepository;
+    private final SesionService sesiones;
 
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
@@ -40,6 +41,11 @@ public class JwtRoleConverter
         if (!usuario.isActivo()) {
             throw new InvalidBearerTokenException(
                     "Usuario desactivado");
+        }
+
+        String sesionId = jwt.getClaimAsString("sid");
+        if (sesionId == null || !sesiones.vigente(sesionId, id)) {
+            throw new InvalidBearerTokenException("Sesion no disponible");
         }
 
         SimpleGrantedAuthority permiso =

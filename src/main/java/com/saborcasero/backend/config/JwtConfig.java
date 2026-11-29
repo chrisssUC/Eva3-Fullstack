@@ -8,6 +8,7 @@ import org.springframework.security.oauth2.jwt.*;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
+import java.time.Duration;
 import java.util.Base64;
 
 @Configuration
@@ -39,7 +40,9 @@ public class JwtConfig {
                 .build();
 
         decoder.setJwtValidator(
-                JwtValidators.createDefaultWithIssuer("saborcasero"));
+                JwtValidators.createDefaultWithValidators(
+                        new JwtIssuerValidator("saborcasero"),
+                        new JwtTimestampValidator(Duration.ZERO)));
 
         return decoder;
     }

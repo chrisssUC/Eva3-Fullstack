@@ -15,6 +15,7 @@ import com.saborcasero.backend.repository.PedidoRepository;
 import com.saborcasero.backend.repository.ProductoRepository;
 import com.saborcasero.backend.repository.UsuarioRepository;
 import com.saborcasero.backend.security.JwtRoleConverter;
+import com.saborcasero.backend.security.SesionService;
 import com.saborcasero.backend.service.DetallePedidoService;
 import com.saborcasero.backend.service.PedidoService;
 import com.saborcasero.backend.service.ProductoService;
@@ -53,6 +54,9 @@ class DetallePedidoControllerTest {
 
     @MockitoBean
     private JwtDecoder jwtDecoder;
+
+    @MockitoBean
+    private SesionService sesiones;
 
     @MockitoBean
     private UsuarioRepository usuarios;
@@ -178,8 +182,10 @@ class DetallePedidoControllerTest {
         when(jwtDecoder.decode("prueba")).thenReturn(Jwt.withTokenValue("prueba")
                 .header("alg", "HS256")
                 .subject(usuario.getId().toString())
+                .claim("sid", "sesion-prueba")
                 .build());
         when(usuarios.findById(usuario.getId())).thenReturn(Optional.of(usuario));
+        when(sesiones.vigente("sesion-prueba", usuario.getId())).thenReturn(true);
         return usuario;
     }
 
