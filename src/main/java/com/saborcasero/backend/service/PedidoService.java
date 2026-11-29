@@ -351,7 +351,10 @@ public class PedidoService {
     public PedidoResponse buscarRespuesta(
             Long id,
             Long usuarioId) {
+        return PedidoResponse.desde(buscarPedidoConsultable(id, usuarioId));
+    }
 
+    Pedido buscarPedidoConsultable(Long id, Long usuarioId) {
         Usuario usuario = usuarioAutenticado(usuarioId);
         Pedido pedido = buscarPorId(id);
 
@@ -359,7 +362,7 @@ public class PedidoService {
             throw accesoDenegado();
         }
 
-        return PedidoResponse.desde(pedido);
+        return pedido;
     }
 
     // Crear pedido con validacion de permisos

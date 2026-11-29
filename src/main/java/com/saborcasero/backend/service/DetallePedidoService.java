@@ -3,14 +3,11 @@ package com.saborcasero.backend.service;
 import java.math.BigDecimal;
 import java.util.List;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.saborcasero.backend.dto.DetallePedidoResponse;
 import com.saborcasero.backend.repository.DetallePedidoRepository;
-import com.saborcasero.backend.repository.PedidoRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -20,17 +17,11 @@ import lombok.RequiredArgsConstructor;
 public class DetallePedidoService {
 
     private final DetallePedidoRepository detallePedidoRepository;
-    private final PedidoRepository pedidoRepository;
+    private final PedidoService pedidoService;
 
     // Consultar los detalles de un pedido
-    public List<DetallePedidoResponse> buscarPorPedido(Long pedidoId) {
-
-        if (!pedidoRepository.existsById(pedidoId)) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Pedido no encontrado");
-        }
+    public List<DetallePedidoResponse> buscarPorPedido(Long pedidoId, Long usuarioId) {
+        pedidoService.buscarPedidoConsultable(pedidoId, usuarioId);
 
         return detallePedidoRepository.findByPedidoId(pedidoId)
                 .stream()

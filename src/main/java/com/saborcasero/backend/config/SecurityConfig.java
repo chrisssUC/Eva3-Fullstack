@@ -39,7 +39,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.DELETE, "/api/productos/**").hasRole("ADMINISTRADOR")
 
                 // Pedidos: la capa Service verifica propiedad y estado.
-                .requestMatchers(HttpMethod.GET, "/api/pedidos", "/api/pedidos/*")
+                .requestMatchers(HttpMethod.GET, "/api/pedidos", "/api/pedidos/*", "/api/pedidos/*/detalles")
                     .hasAnyRole("CLIENTE", "MESERO", "COCINERO", "JEFE_COCINA", "REPARTIDOR", "ADMINISTRADOR")
                 .requestMatchers(HttpMethod.POST, "/api/pedidos")
                     .hasAnyRole("CLIENTE", "MESERO", "ADMINISTRADOR")
@@ -48,7 +48,6 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PATCH, "/api/pedidos/*/repartidor")
                     .hasAnyRole("JEFE_COCINA", "ADMINISTRADOR")
 
-                // Los endpoints de detalles y usuarios siguen bloqueados.
                 .anyRequest().denyAll()
             )
             .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtRoleConverter)));
