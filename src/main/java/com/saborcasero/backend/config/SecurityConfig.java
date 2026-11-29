@@ -40,7 +40,7 @@ public class SecurityConfig {
 
                 // Pedidos: la capa Service verifica propiedad y estado.
                 .requestMatchers(HttpMethod.GET, "/api/pedidos", "/api/pedidos/*", "/api/pedidos/*/detalles")
-                    .hasAnyRole("CLIENTE", "MESERO", "COCINERO", "JEFE_COCINA", "REPARTIDOR", "ADMINISTRADOR")
+                    .hasAnyRole("CLIENTE", "MESERO", "COCINERO", "JEFE_COCINA", "REPARTIDOR", "ADMINISTRADOR", "VENDEDOR")
                 .requestMatchers(HttpMethod.POST, "/api/pedidos")
                     .hasAnyRole("CLIENTE", "MESERO", "ADMINISTRADOR")
                 .requestMatchers(HttpMethod.PATCH, "/api/pedidos/*/estado")

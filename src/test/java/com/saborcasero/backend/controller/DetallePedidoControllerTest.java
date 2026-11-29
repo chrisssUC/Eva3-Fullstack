@@ -17,14 +17,17 @@ import com.saborcasero.backend.repository.UsuarioRepository;
 import com.saborcasero.backend.security.JwtRoleConverter;
 import com.saborcasero.backend.service.DetallePedidoService;
 import com.saborcasero.backend.service.PedidoService;
+import com.saborcasero.backend.service.ProductoService;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -34,11 +37,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest(DetallePedidoController.class)
-@Import({SecurityConfig.class, JwtRoleConverter.class, DetallePedidoService.class, PedidoService.class})
+@WebMvcTest({DetallePedidoController.class, PedidoController.class, ProductoController.class})
+@Import({SecurityConfig.class, JwtRoleConverter.class, DetallePedidoService.class, PedidoService.class, ProductoService.class})
 class DetallePedidoControllerTest {
 
     private static final String RUTA = "/api/pedidos/42/detalles";
@@ -129,6 +133,44 @@ class DetallePedidoControllerTest {
                 .andExpect(status().isNotFound());
 
         verifyNoInteractions(detalles);
+    }
+
+    @Test
+    void permiteAlVendedorConsultarProductosYPedidos() throws Exception {
+        autenticar(Rol.VENDEDOR);
+        Pedido pedido = new Pedido();
+        pedido.setId(42L);
+        pedido.setCliente(usuario(8L, Rol.CLIENTE));
+        Producto producto = new Producto();
+        producto.setId(3L);
+        when(pedidos.findAll()).thenReturn(List.of(pedido));
+        when(pedidos.findById(42L)).thenReturn(Optional.of(pedido));
+        when(productos.findAll()).thenReturn(List.of(producto));
+        when(productos.findById(3L)).thenReturn(Optional.of(producto));
+        when(detalles.findByPedidoId(42L)).thenReturn(List.of());
+
+        for (String ruta : List.of("/api/productos", "/api/productos/3", "/api/pedidos", "/api/pedidos/42", RUTA)) {
+            mvc.perform(get(ruta).header(HttpHeaders.AUTHORIZATION, AUTORIZACION))
+                    .andExpect(status().isOk());
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "POST, /api/productos",
+            "PUT, /api/productos/3",
+            "DELETE, /api/productos/3",
+            "POST, /api/pedidos",
+            "PATCH, /api/pedidos/42/estado",
+            "PATCH, /api/pedidos/42/repartidor"
+    })
+    void rechazaLasEscriturasDelVendedor(String metodo, String ruta) throws Exception {
+        autenticar(Rol.VENDEDOR);
+
+        mvc.perform(request(HttpMethod.valueOf(metodo), ruta).header(HttpHeaders.AUTHORIZATION, AUTORIZACION))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(productos, pedidos, detalles);
     }
 
     private Usuario autenticar(Rol rol) {
