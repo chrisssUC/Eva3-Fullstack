@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.saborcasero.backend.dto.DetallePedidoResponse;
+import com.saborcasero.backend.repository.DevolucionRepository;
 import com.saborcasero.backend.repository.DetallePedidoRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 public class DetallePedidoService {
 
     private final DetallePedidoRepository detallePedidoRepository;
+    private final DevolucionRepository devolucionRepository;
     private final PedidoService pedidoService;
 
     // Consultar los detalles de un pedido
@@ -25,15 +27,19 @@ public class DetallePedidoService {
 
         return detallePedidoRepository.findByPedidoId(pedidoId)
                 .stream()
-                .map(detalle -> new DetallePedidoResponse(
-                        detalle.getId(),
-                        detalle.getProducto().getId(),
-                        detalle.getProducto().getNombre(),
-                        detalle.getCantidad(),
-                        detalle.getPrecioUnitario(),
-                        detalle.getPrecioUnitario().multiply(
-                                BigDecimal.valueOf(detalle.getCantidad()))
-                ))
+                .map(detalle -> {
+                    long devuelta = devolucionRepository.sumarCantidadDevuelta(detalle.getId());
+                    return new DetallePedidoResponse(
+                            detalle.getId(),
+                            detalle.getProducto().getId(),
+                            detalle.getProducto().getNombre(),
+                            detalle.getCantidad(),
+                            detalle.getPrecioUnitario(),
+                            detalle.getPrecioUnitario().multiply(
+                                    BigDecimal.valueOf(detalle.getCantidad())),
+                            devuelta,
+                            detalle.getCantidad() - devuelta);
+                })
                 .toList();
     }
 }

@@ -11,6 +11,7 @@ import com.saborcasero.backend.model.Producto;
 import com.saborcasero.backend.model.Rol;
 import com.saborcasero.backend.model.Usuario;
 import com.saborcasero.backend.repository.DetallePedidoRepository;
+import com.saborcasero.backend.repository.DevolucionRepository;
 import com.saborcasero.backend.repository.PedidoRepository;
 import com.saborcasero.backend.repository.ProductoRepository;
 import com.saborcasero.backend.repository.UsuarioRepository;
@@ -19,6 +20,8 @@ import com.saborcasero.backend.security.SesionService;
 import com.saborcasero.backend.service.DetallePedidoService;
 import com.saborcasero.backend.service.PedidoService;
 import com.saborcasero.backend.service.ProductoService;
+import com.saborcasero.backend.service.UsuarioService;
+import com.saborcasero.backend.service.VentasService;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -42,7 +45,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@WebMvcTest({DetallePedidoController.class, PedidoController.class, ProductoController.class})
+@WebMvcTest({DetallePedidoController.class, PedidoController.class, ProductoController.class, UsuarioController.class, VentasController.class})
 @Import({SecurityConfig.class, JwtRoleConverter.class, DetallePedidoService.class, PedidoService.class, ProductoService.class})
 class DetallePedidoControllerTest {
 
@@ -62,6 +65,12 @@ class DetallePedidoControllerTest {
     private UsuarioRepository usuarios;
 
     @MockitoBean
+    private UsuarioService usuariosAdmin;
+
+    @MockitoBean
+    private VentasService ventasService;
+
+    @MockitoBean
     private PedidoRepository pedidos;
 
     @MockitoBean
@@ -69,6 +78,9 @@ class DetallePedidoControllerTest {
 
     @MockitoBean
     private DetallePedidoRepository detalles;
+
+    @MockitoBean
+    private DevolucionRepository devoluciones;
 
     @ParameterizedTest
     @EnumSource(value = Rol.class, names = {"CLIENTE", "REPARTIDOR"})
@@ -157,6 +169,36 @@ class DetallePedidoControllerTest {
             mvc.perform(get(ruta).header(HttpHeaders.AUTHORIZATION, AUTORIZACION))
                     .andExpect(status().isOk());
         }
+    }
+
+    @Test
+    void limitaLaAdministracionDeUsuariosAlRolAdministrador() throws Exception {
+        autenticar(Rol.VENDEDOR);
+        mvc.perform(get("/api/v1/usuarios").header(HttpHeaders.AUTHORIZATION, AUTORIZACION))
+                .andExpect(status().isForbidden());
+
+        autenticar(Rol.ADMINISTRADOR);
+        when(usuariosAdmin.listarAdmin()).thenReturn(List.of());
+        mvc.perform(get("/api/v1/usuarios").header(HttpHeaders.AUTHORIZATION, AUTORIZACION))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void limitaReportesYDevolucionesAlAdministrador() throws Exception {
+        autenticar(Rol.VENDEDOR);
+        mvc.perform(get("/api/v1/pedidos/reportes")
+                        .param("desde", "2026-12-01")
+                        .param("hasta", "2026-12-31")
+                        .header(HttpHeaders.AUTHORIZATION, AUTORIZACION))
+                .andExpect(status().isForbidden());
+        mvc.perform(request(HttpMethod.POST, "/api/v1/pedidos/42/devoluciones")
+                        .contentType("application/json")
+                        .content("{\"detallePedidoId\":7,\"cantidad\":1}")
+                        .header(HttpHeaders.AUTHORIZATION, AUTORIZACION))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(ventasService);
     }
 
     @ParameterizedTest

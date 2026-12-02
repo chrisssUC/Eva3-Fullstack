@@ -137,6 +137,7 @@ class SesionControllerTest {
                 .content(json.writeValueAsString(java.util.Map.of("email", email, "password", password))))
                 .andExpect(status().isOk())
                 .andExpect(cookie().httpOnly(COOKIE, true))
+                .andExpect(cookie().path(COOKIE, "/api/v1/sesion"))
                 .andExpect(cookie().secure(COOKIE, true))
                 .andExpect(cookie().sameSite(COOKIE, "Strict"))
                 .andExpect(header().string("Cache-Control", "no-store"))

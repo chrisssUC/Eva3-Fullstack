@@ -28,6 +28,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class AuthController {
 
     private static final String COOKIE = "sc_refresh";
+    private static final String COOKIE_PATH = "/api/v1/sesion";
     private static final String HEADER_SESION = "X-Sabor-Sesion";
     private final UsuarioService usuarioService;
     private final SesionService sesiones;
@@ -95,7 +96,7 @@ public class AuthController {
         boolean local = loopback(peticion.getServerName()) && loopback(peticion.getRemoteAddr());
         return ResponseCookie.from(COOKIE, valor)
                 .httpOnly(true).secure(peticion.isSecure() || !local).sameSite("Strict")
-                .path("/api/v1/auth").maxAge(duracion).build().toString();
+                .path(COOKIE_PATH).maxAge(duracion).build().toString();
     }
 
     private boolean loopback(String host) {

@@ -38,6 +38,24 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/api/v1/productos/**").hasRole("ADMINISTRADOR")
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/productos/**").hasRole("ADMINISTRADOR")
 
+                // Reportes y devoluciones
+                .requestMatchers(HttpMethod.GET, "/api/v1/pedidos/reportes")
+                    .hasRole("ADMINISTRADOR")
+                .requestMatchers(HttpMethod.GET, "/api/v1/pedidos/*/devoluciones")
+                    .hasRole("ADMINISTRADOR")
+                .requestMatchers(HttpMethod.POST, "/api/v1/pedidos/*/devoluciones")
+                    .hasRole("ADMINISTRADOR")
+
+                // Administración de usuarios del sistema
+                .requestMatchers(HttpMethod.GET, "/api/v1/usuarios", "/api/v1/usuarios/**")
+                    .hasRole("ADMINISTRADOR")
+                .requestMatchers(HttpMethod.POST, "/api/v1/usuarios")
+                    .hasRole("ADMINISTRADOR")
+                .requestMatchers(HttpMethod.PUT, "/api/v1/usuarios/**")
+                    .hasRole("ADMINISTRADOR")
+                .requestMatchers(HttpMethod.DELETE, "/api/v1/usuarios/**")
+                    .hasRole("ADMINISTRADOR")
+
                 // Pedidos: la capa Service verifica propiedad y estado.
                 .requestMatchers(HttpMethod.GET, "/api/v1/pedidos", "/api/v1/pedidos/*", "/api/v1/pedidos/*/detalles")
                     .hasAnyRole("CLIENTE", "MESERO", "COCINERO", "JEFE_COCINA", "REPARTIDOR", "ADMINISTRADOR", "VENDEDOR")

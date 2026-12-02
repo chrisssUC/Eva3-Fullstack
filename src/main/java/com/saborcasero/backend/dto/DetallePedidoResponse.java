@@ -9,6 +9,8 @@ public record DetallePedidoResponse(
         String nombreProducto,
         Integer cantidad,
         BigDecimal precioUnitario,
-        BigDecimal subtotal
+        BigDecimal subtotal,
+        long cantidadDevuelta,
+        long cantidadDisponible
 
 ) {}

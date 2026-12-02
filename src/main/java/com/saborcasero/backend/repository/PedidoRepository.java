@@ -1,5 +1,6 @@
 package com.saborcasero.backend.repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,6 +23,11 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     List<Pedido> findByRepartidorId(Long repartidorId);
 
     List<Pedido> findByEstado(EstadoPedido estado);
+
+    List<Pedido> findByEstadoAndFechaGreaterThanEqualAndFechaLessThanOrderByFechaDesc(
+            EstadoPedido estado,
+            LocalDateTime desde,
+            LocalDateTime hasta);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Pedido p WHERE p.id = :id")
